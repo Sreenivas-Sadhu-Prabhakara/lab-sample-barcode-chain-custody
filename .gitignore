@@ -1,0 +1,19 @@
+# the built binary
+/lab-sample-barcode-chain-custody
+/lab-sample-barcode-chain-custody.exe
+
+# the register — patient names and the tubes drawn from them. Never commit it.
+*-data.json
+*-data.json.tmp-*
+custody-log.csv
+tube-register.csv
+
+# scratch space for this build
+.tmp/
+
+# editor and OS litter
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

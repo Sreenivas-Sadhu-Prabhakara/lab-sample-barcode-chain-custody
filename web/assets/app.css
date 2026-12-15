@@ -1,0 +1,149 @@
+/* Lab sample barcode chain-of-custody — the few components the shared kit does
+   not carry: the scan verdict, the custody timeline, the worklist chips and the
+   printable label sheet. Everything is built from the kit's own tokens so light
+   and dark both work without a second set of colours. */
+
+.tabs { margin: 18px 0; }
+.panel { margin-bottom: 22px; }
+.panel h3.sub { margin: 26px 0 6px; font-size: .98rem; }
+.panel p.hint { font-size: .85rem; color: var(--ink-3); max-width: 74ch; margin: 0 0 12px; }
+
+.flash { font-size: .88rem; border-radius: 8px; padding: 10px 14px; margin: 0 0 16px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2); }
+.flash[data-level="bad"] { border-left: 3px solid var(--bad); color: var(--bad); }
+.flash[data-level="ok"] { border-left: 3px solid var(--ok); color: var(--ok); }
+
+.empty { font-size: .9rem; color: var(--ink-3); }
+.btn:disabled { opacity: .45; cursor: not-allowed; filter: none; }
+
+/* the station / operator line above the tabs */
+.benchline { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: end; margin: 22px 0 0; }
+.benchline .field { margin: 0; }
+.row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+/* the scan box: the one thing on screen that should look like the point */
+.scanbox { border: 1px solid color-mix(in srgb, var(--tool) 40%, var(--line)); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--tool) 6%, var(--surface)); padding: 16px 18px; margin: 0 0 16px; }
+.scanbox label { display: block; font-size: .85rem; font-weight: 600; color: var(--ink-2); margin-bottom: 6px; }
+.scanbox input { font-family: var(--mono); font-size: 1.15rem; letter-spacing: .04em; padding: 13px 14px; }
+.scanbox .hint { font-weight: 400; color: var(--ink-3); font-size: .78rem; }
+
+/* the verdict after a scan */
+.verdict { border-radius: var(--radius); border: 1px solid var(--line); padding: 18px 20px; margin: 4px 0 16px; }
+.verdict.yes { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: color-mix(in srgb, var(--ok) 8%, var(--surface)); }
+.verdict.no { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); background: color-mix(in srgb, var(--bad) 10%, var(--surface)); }
+.verdict .k { font-size: .76rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .05em; }
+.verdict .v { font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; margin: 2px 0 6px; line-height: 1.15; }
+.verdict.yes .v { color: var(--ok); }
+.verdict.no .v { color: var(--bad); }
+.verdict .who { font-size: 1.05rem; font-weight: 700; color: var(--ink); }
+.verdict .sub { font-size: .9rem; color: var(--ink-2); margin-top: 3px; }
+.verdict .reason { font-size: .92rem; color: var(--ink-2); margin-top: 8px; }
+.verdict .acc { font-family: var(--mono); font-size: .82rem; color: var(--ink-3); }
+
+/* traffic-light chip */
+.chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono);
+  font-size: .72rem; padding: 3px 8px; border-radius: 6px; white-space: nowrap;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-2); }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 2px; background: var(--ink-3); }
+.chip.red { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.chip.red::before { background: var(--bad); }
+.chip.amber { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
+.chip.amber::before { background: var(--warn); }
+.chip.green { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.chip.green::before { background: var(--ok); }
+.chip.blue { color: var(--tool-text); border-color: color-mix(in srgb, var(--tool) 40%, var(--line)); }
+.chip.blue::before { background: var(--tool); }
+
+/* counts strip */
+.counts { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.counts .c { flex: 1 1 104px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--surface-2); padding: 10px 12px; }
+.counts .c .n { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.counts .c .l { font-size: .72rem; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; }
+.counts .c.red { border-left: 3px solid var(--bad); } .counts .c.red .n { color: var(--bad); }
+.counts .c.amber { border-left: 3px solid var(--warn); } .counts .c.amber .n { color: var(--warn); }
+.counts .c.green { border-left: 3px solid var(--ok); } .counts .c.green .n { color: var(--ok); }
+.counts .c.grey { border-left: 3px solid var(--line-2); }
+
+/* tables */
+.tablewrap { overflow-x: auto; }
+table.board { min-width: 840px; }
+table.board td.mono, table.board th.mono { font-family: var(--mono); font-size: .8rem; }
+table.board td .sub2 { display: block; font-size: .76rem; color: var(--ink-3); }
+table.board tr.gone td { background: color-mix(in srgb, var(--bad) 7%, transparent); }
+table.board td.acts { white-space: nowrap; }
+table.board button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 9px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+table.board button:hover { color: var(--ink); border-color: var(--ink-3); }
+
+/* the route as a row of steps */
+.route { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.route .st { font-family: var(--mono); font-size: .68rem; padding: 2px 6px; border-radius: 5px;
+  border: 1px solid var(--line-2); background: var(--surface-2); color: var(--ink-3); }
+.route .st.done { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.route .st.next { color: var(--tool-text); border-color: color-mix(in srgb, var(--tool) 45%, var(--line)); font-weight: 700; }
+
+/* the custody timeline */
+.timeline { list-style: none; padding: 0; margin: 10px 0 0; }
+.timeline li { border-top: 1px solid var(--line); padding: 10px 2px; font-size: .88rem; color: var(--ink-2);
+  display: grid; grid-template-columns: 7.5rem 1fr; gap: 12px; }
+.timeline li .when { font-family: var(--mono); font-size: .76rem; color: var(--ink-3); }
+.timeline li .what { min-width: 0; }
+.timeline li .what strong { color: var(--ink); }
+.timeline li .why { display: block; font-size: .82rem; color: var(--bad); margin-top: 3px; }
+.timeline li .meta { display: block; font-family: var(--mono); font-size: .74rem; color: var(--ink-3); margin-top: 3px;
+  overflow-wrap: anywhere; }
+.timeline li.refused { background: color-mix(in srgb, var(--bad) 6%, transparent); }
+
+/* chain status */
+.chain { font-family: var(--mono); font-size: .78rem; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); padding: 11px 14px; margin: 0 0 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.chain.broken { border-left: 3px solid var(--bad); color: var(--bad); }
+.chain.ok { border-left: 3px solid var(--ok); }
+
+/* labels to print */
+.labels { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; }
+.labelcard { border: 1px solid var(--line); border-radius: 8px; background: #fff; padding: 6px; }
+.labelcard img { display: block; }
+.labelcard .cap { font-family: var(--mono); font-size: .7rem; color: #444; margin-top: 4px; text-align: center; }
+
+/* tube type chooser */
+.tubepick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; margin: 0 0 14px; }
+.tubepick label { display: flex; gap: 10px; align-items: baseline; font-size: .87rem; color: var(--ink-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; background: var(--surface-2); cursor: pointer; }
+.tubepick label input { margin: 0; flex: none; }
+.tubepick label .nm { font-weight: 600; color: var(--ink); display: block; }
+.tubepick label .rt { display: block; font-size: .76rem; color: var(--ink-3); margin-top: 2px; }
+
+.typelist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.typecard { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); padding: 12px 14px; }
+.typecard h4 { margin: 0 0 3px; font-size: .92rem; }
+.typecard p { margin: 0 0 8px; font-size: .79rem; color: var(--ink-3); }
+.typecard button { font: inherit; font-size: .76rem; cursor: pointer; padding: 4px 10px; border-radius: 7px;
+  border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); }
+.typecard button:hover { color: var(--bad); border-color: var(--bad); }
+
+#data-file { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 26ch; }
+#data-file-full { overflow-wrap: anywhere; white-space: pre-wrap; }
+
+@media (max-width: 620px) {
+  .row2, .row3, .benchline { grid-template-columns: 1fr; }
+  .counts .c { flex-basis: calc(50% - 5px); }
+  .timeline li { grid-template-columns: 1fr; gap: 2px; }
+  #data-file, .brand .tag { display: none; }
+}
+
+@media print {
+  .tabs, .flash, .benchline, .btnrow, .scanbox, .counts { display: none; }
+  .panel { border: none; padding: 0; margin: 0; }
+  .hero .lede, .hero .who { display: none; }
+  .panel p.hint { display: none; }
+  .labelcard { break-inside: avoid; border: 1px dashed #999; }
+  .labels { gap: 2mm; }
+}
+
+/* The tube-count boxes sit inline with their label, so they are sized here
+   rather than with a style attribute — the page's policy allows no inline
+   style at all, and keeping it that way is worth a CSS rule. */
+.tubepick input[type="number"] { width: 3.6rem; }

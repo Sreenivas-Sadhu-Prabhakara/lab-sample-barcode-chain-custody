@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Lab Sample Barcode Chain-of-Custody · Open MSME</title>
+<meta name="description" content="A free, single-binary tool for small diagnostic laboratories: register the patient, print a Code 128 barcode label for every tube, and scan at receipt, centrifuge, analyser and reporting to build an append-only, hash-chained custody log. When it cannot be certain which patient a tube belongs to, it refuses and says why.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Sample Custody <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Diagnostic laboratories · India and the Philippines</p>
+    <h1>Lab sample barcode chain-of-custody</h1>
+    <p class="lede">A tube of blood with the wrong name on it does not produce an obviously wrong result. It produces a confidently wrong one, for the wrong person, and nobody finds out. This tool makes the tube identify itself, records every station it passes, and refuses — out loud — the moment it cannot be certain whose it is.</p>
+    <div class="who">
+      <span class="pill">Small diagnostic laboratories and collection centres</span>
+      <span class="pill reg">Pre-analytical record · NABL 112 · ISO 15189</span>
+      <span class="pill">One binary, runs on your own machine</span>
+    </div>
+  </section>
+
+  <div class="prose">
+
+    <h2>The failure it exists to prevent</h2>
+    <p>Two patients at the counter within a minute of each other. Six tubes between them, labelled by hand with a marker because the printer is out of stock. The serum tubes go to the centrifuge together. One comes back to the wrong rack.</p>
+    <p>What happens next is the part that matters. The analyser does not refuse the sample — there is nothing wrong with it. The result is not out of range in any way that looks like an error. A report goes out with somebody's name on it and somebody else's blood behind it, and the only way anyone finds out is if the number is so far from the clinical picture that a doctor sends the patient back.</p>
+    <p><strong>A swapped sample is not a failure that announces itself.</strong> Which is why the only defence is at the start: a tube that carries its own identity, a scan at every point it changes hands, and a tool that refuses to guess.</p>
+
+    <h2>What it does</h2>
+
+    <h3>It makes the tube identify itself</h3>
+    <p>Each tube gets an accession number of the shape <code>SVL-26-000137-5</code> — your laboratory's code, the year, a serial, and a <strong>check character</strong> computed over all of it. It is printed as a Code 128 barcode and in readable text underneath.</p>
+    <p>The check character is the point. A Code 128 symbol has a check character of its own, but a scanner strips it: what reaches the tool is the plain text. A keyboard-wedge scanner that drops a character, or a technician reading <code>000137</code> off a tube in poor light as <code>000138</code>, sends a string that is perfectly well formed and belongs to <em>somebody else's tube in the next slot</em>. With a check character on the number itself, that string is refused.</p>
+    <pre>the tube in the rack is   SVL-26-000137-5
+what was scanned          SVL-26-000138-5
+
+  SVL-26-000138-5 does not check out: the check character should be "3",
+  not "5". A character was misread or mistyped — do not guess which, read
+  the number off the tube again.</pre>
+    <p>Across all 999,999 serials a year can hold, <strong>no two accession numbers differ in fewer than two characters</strong>. Two tubes in one rack can never be one slip apart.</p>
+
+    <h3>It refuses rather than guesses</h3>
+    <p>There are five ways the tool can be uncertain which patient a tube belongs to, and every one of them is loud and named:</p>
+    <ul>
+      <li>the scanned string is <strong>not an accession number</strong> at all;</li>
+      <li>its <strong>check character</strong> does not agree with its body;</li>
+      <li>it is a perfectly good accession number for a tube <strong>nobody registered</strong>;</li>
+      <li><strong>more than one tube</strong> answers to it — which must never happen, and if it does the tool stops rather than picking one;</li>
+      <li>the tube's <strong>patient record is missing</strong>, so nothing from it can be reported.</li>
+    </ul>
+    <p>It never returns the nearest match. There is no code path in the tool that answers a question it could not answer with an empty result and a success — a parse or lookup failure always comes back as a refusal with a sentence a technician can read, and the test suite checks that every one of them does.</p>
+
+    <h3>It keeps an append-only custody log</h3>
+    <p>Timestamped, never edited, never back-dated, never deleted. Not "a function nobody calls" — there is no function in the code that changes an entry or removes one. A scan timestamped before the entry in front of it is refused and points at the machine's clock.</p>
+    <p>Entries are chained by SHA-256, so an edit made outside the tool is detectable rather than merely discouraged, and the tool <strong>refuses to load a data file whose chain is broken</strong> instead of carrying on telling people whose blood is in which tube.</p>
+
+    <h3>It replays, it does not remember</h3>
+    <p>There is no "current station" field anywhere in this tool. Where a tube has got to is computed from its scans every time it is asked for. A current-station field would be one more thing that can be wrong and the one thing nobody would think to check — a tube whose field says <em>analyser</em> and whose log says it never left receipt is a tube that will be reported. Here that state cannot be represented.</p>
+
+    <h3>It catches the scans that cause mix-ups</h3>
+    <div class="featgrid">
+      <div class="feat">
+        <h3>A tube nobody registered</h3>
+        <p>A good number for a tube that is not on this register. The label came from somewhere else, or the registration was never saved. Either way, do not guess whose it is.</p>
+      </div>
+      <div class="feat">
+        <h3>The same station twice</h3>
+        <p>Scanning a tube twice at the centrifuge records a journey it did not make. The refusal names when it was scanned and by whom.</p>
+      </div>
+      <div class="feat">
+        <h3>The analyser before the centrifuge</h3>
+        <p>Either the earlier scan was missed or this is not the tube you think it is. The refusal names the station that is missing.</p>
+      </div>
+      <div class="feat">
+        <h3>Anything after a rejection</h3>
+        <p>A rejected sample goes no further, at any station. A fresh sample needs a fresh accession number and a fresh label — never the old one.</p>
+      </div>
+      <div class="feat">
+        <h3>A station not on this tube's route</h3>
+        <p>An EDTA tube for a full blood count is never spun. The centrifuge is not on its route, so a scan there is an error worth catching rather than a step to expect.</p>
+      </div>
+      <div class="feat">
+        <h3>A barcode one character off</h3>
+        <p>The check character refuses it. Every single-character substitution and every adjacent transposition is detected — over a million of them exercised in the test suite.</p>
+      </div>
+    </div>
+
+    <h3>It records refusals too</h3>
+    <p>A refused scan is written to the custody log. That is deliberate. "Somebody presented an unreadable label at the analyser at 10:42 and the tool refused it" is exactly the evidence that explains, three weeks later, why a sample was recollected. A log of only the scans that went well is a log of nothing.</p>
+
+    <h2>A worked example</h2>
+    <p>A collection centre registers a patient and draws two tubes. The serum tube is spun; the lavender-top EDTA tube for the full blood count is not, so the centrifuge is not on its route at all.</p>
+    <pre>Register   Lakshmi Narayanan · 41 yr · F · P-000001
+           serum tube   SVL-26-000001-0   receipt → centrifuge → analyser → reporting
+           EDTA tube    SVL-26-000002-Z   receipt → analyser → reporting
+
+Receipt    SVL-26-000001-0   accepted   Asha      next: Centrifuge
+           reached the laboratory 0.4 hours after collection
+
+Analyser   SVL-26-000001-0   REFUSED
+           SVL-26-000001-0 has not been scanned at Centrifuge yet, and that
+           comes before Analyser on its route. Either the earlier scan was
+           missed or this is not the tube you think it is.
+           → written to the custody log as entry 2
+
+Centrifuge SVL-26-000002-Z   REFUSED
+           SVL-26-000002-Z does not go through Centrifuge. Its route is
+           Receipt → Analyser → Handed to reporting — check you have the
+           right tube, or the right bench.
+
+Reject     SVL-26-000001-0   accepted   haemolysed   "visibly pink after spinning"
+           This sample is now out of play.
+
+Centrifuge SVL-26-000001-0   REFUSED
+           SVL-26-000001-0 was rejected on 2026-12-15T06:12:00Z and goes no
+           further. If this is a fresh sample it needs a fresh accession
+           number and a fresh label — do not reuse this one.</pre>
+    <p>Five entries in the custody log, three of them refusals, and every one of them derivable, replayable and chained to the one before it.</p>
+
+    <h2>What it deliberately does not do</h2>
+    <p><strong>It does not generate reports.</strong> Report generation and report authenticity belong to a companion tool. This one owns sample custody only — patient-to-tube linkage and the station scan log — and stops when custody passes to whoever issues the report.</p>
+    <pre>Lab Report Generator with QR Verification — reports and their authenticity
+  https://sreenivas-sadhu-prabhakara.github.io/lab-report-generator-qr-verify/</pre>
+    <p>It is also not a laboratory information system, not an analyser interface, not a billing system, and not connected to anything.</p>
+
+    <h2>Install &amp; run</h2>
+    <p>One binary, nothing outside the Go standard library — including the Code 128 encoder. With Go 1.25 or later:</p>
+    <pre># build it once, then run the binary anywhere
+go build -o lab-sample-barcode-chain-custody .
+./lab-sample-barcode-chain-custody
+
+# or run it straight from the source directory
+go run .
+
+# choose a different port or data file
+./lab-sample-barcode-chain-custody -addr 127.0.0.1:8137 -data ~/custody.json
+
+# run the tests
+go test ./...</pre>
+    <p>Then open <code>http://127.0.0.1:8080/</code>. It binds to the loopback address, so it is not reachable from your network unless you deliberately change <code>-addr</code>.</p>
+    <p>Start under <strong>Settings</strong>: your laboratory's name and its code — one to five letters, which begins every accession number you issue. Check the tube types and their routes against how your own bench actually works. Then register a patient and print the labels.</p>
+    <p>Each label is an SVG sized in millimetres, about <strong>49.8mm × 25mm</strong>, which lands on ordinary 50mm label stock. <strong>Print at 100 per cent</strong> — "fit to page" shrinks the modules and the symbol stops scanning.</p>
+
+    <h2>The named rules</h2>
+    <h3>NABL 112 and ISO 15189</h3>
+    <p>What this tool gives you is a pre-analytical record of the kind a medical laboratory is expected to keep: patient identity, patient-to-tube linkage, custody at each station, and sample rejection with a reason. <strong>NABL 112, Specific Criteria for Accreditation of Medical Laboratories</strong>, is India's specific criteria document for medical laboratories, applied alongside <strong>ISO 15189</strong>.</p>
+    <p><strong>This tool implements no clause of NABL 112, and no clause number from it appears anywhere in the repository.</strong> We have not quoted a requirement, a retention period or a list of mandatory fields from it, because we cannot attribute one. Which clauses apply to you, what has to be in your records and how long they must be kept are set by the current issue of those standards, and every parameter of that kind here is editable and labelled <em>check current rules</em>.</p>
+    <p>There is exactly one such parameter: the <strong>limit between collection and receipt</strong>, in hours. It ships at nought — not set — and until you set it the tool says nothing about delay. There is no universal figure: it depends on the analyte, the tube and the transport, and the only limit that applies to you is the one your own laboratory has documented.</p>
+
+    <h3>Code 128</h3>
+    <p>The encoder is Code 128, Code Set B, implemented in this repository from the symbology's own rules — the 107-character symbol table given as element widths, and the modulo-103 check character. No third-party barcode package is used and none is needed.</p>
+
+    <h3>Rejection reasons and cap colours</h3>
+    <p>The rejection reasons — haemolysed, clotted, insufficient volume, wrong tube, unlabelled, mislabelled, leaked, delayed, expired tube — are <strong>this laboratory's own list</strong>, shipped with the ones small laboratories write on their rejection registers. They come from no standard and none is claimed for them; edit them to match your own documented criteria.</p>
+    <p>Cap colours are shown as a <em>note</em> and are never reasoned from. <strong>ISO 6710</strong> covers single-use containers for venous blood specimen collection, but the colour on the cap in front of you is the manufacturer's and it varies.</p>
+
+    <h2>What has been verified about the barcode, and what has not</h2>
+    <p>Verified in the test suite:</p>
+    <ul>
+      <li>The <strong>107-row symbol table</strong> satisfies every structural rule of Code 128 that can be checked <em>without</em> the table: six elements and eleven modules for a data or start character, seven and thirteen for the stop character, every element one to four modules, an even number of bar modules in every character, and no two characters sharing a pattern. One mistyped digit anywhere fails this.</li>
+      <li>Five patterns given in the symbology's own description — the three start characters, the stop character, and the pattern for value 0 — come out of the table byte for byte.</li>
+      <li>The <strong>modulo-103 check character</strong> matches values computed outside the program, one of them worked by hand in the test's comment; and two complete symbols match module strings computed outside the program.</li>
+      <li>Everything the encoder produces is read back by a decoder, and a symbol with one module flipped, a replaced check character, a missing stop or a non-Set-B start is <strong>refused rather than misread</strong>.</li>
+      <li>A scan of a label's barcode and a scan of the number printed under it <strong>resolve to the same tube</strong>. If that were ever untrue, this tool would itself be causing the mix-up.</li>
+    </ul>
+    <p><strong>Not verified, and not claimed anywhere: that a physical barcode scanner reads a label printed from this tool.</strong> We have no scanner to test against. Print one label and scan it with the reader you own before you rely on it — which you should do with any new label stock and any new printer in any case.</p>
+    <p>The accession number's own check character is the construction <strong>ISO/IEC 7064</strong> calls MOD 37-2. We did not check it against a published test vector from that standard. What we did instead is demonstrate the property a laboratory actually needs: across a sample of some three thousand accession numbers, every single-character substitution anywhere in the number — <strong>1,296,864 of them</strong> — and every transposition of two adjacent characters is refused; and across all 999,999 serials a year can hold, no two neighbouring numbers differ in fewer than two characters. Both hold in general because the modulus is prime and the weights are powers of two.</p>
+
+    <h2>Where your data is, and exactly who can read it</h2>
+    <p>One JSON file, at the path given by <code>-data</code>, printed when the tool starts and shown in the interface. It holds <strong>patient names, ages, phone numbers, the tubes drawn from them and the whole custody log</strong>. That is health data. It is written with file mode <code>0600</code> and written atomically, so an interrupted write cannot corrupt what you already had.</p>
+    <p>Who can read it, precisely:</p>
+    <ul>
+      <li>The <strong>operating-system user account</strong> that runs the tool. That is what <code>0600</code> means and all it means.</li>
+      <li>Anyone who can <strong>log in as that account</strong> — so anyone who knows its password, or finds it unlocked.</li>
+      <li>Anyone with <strong>root or Administrator access</strong> on that machine. File permissions do not stop them.</li>
+      <li>Anyone holding a <strong>backup, disk image or copy</strong>, including an automatic cloud backup folder. Do not put the data file in a synced folder unless you have decided, deliberately, that the sync provider may hold patient records.</li>
+      <li>Anyone who can <strong>read the disk</strong>: a stolen laptop with no full-disk encryption, a decommissioned drive, a recovered USB stick. The file is not encrypted; turn on full-disk encryption.</li>
+      <li><strong>While the tool is running, any user logged in to that machine.</strong> The interface and the API are served on the loopback address with <strong>no password</strong>, so any logged-in user on the same computer can open it and read everything. On a shared front-desk computer, stop the tool when you walk away.</li>
+    </ul>
+    <p>Nothing else can. The tool makes <strong>no outbound network call of any kind</strong> — no account, no telemetry, no analytics, no update check, no third-party script or font, and no connection to any laboratory information system, insurer or portal.</p>
+    <p>The two CSV exports are deliberately different. <strong>The custody log export carries no patient details at all</strong> — an accession number, a station, a time, an operator and an outcome — so you can hand your custody trail to an assessor without handing over who the samples came from. <strong>The tube register export is the one with names in it</strong>, and it stays inside.</p>
+
+    <details class="assumptions">
+      <summary>Every decision that is a convention rather than a rule</summary>
+      <p><strong>The default routes.</strong> Serum, citrate, fluoride and heparin tubes spun before the analyser; EDTA whole blood and urine not spun. That is how most small laboratories work and it is a starting point you edit. Every route must begin at receipt, because a sample cannot be anywhere before it has arrived.</p>
+      <p><strong>The rejection reason list.</strong> This laboratory's own. No standard is claimed for it.</p>
+      <p><strong>The accession number format.</strong> One to five letters, two digits of year, six digits of serial, one check character. The serial resets each year and is one past the highest already issued, so it cannot collide — nothing is ever deleted.</p>
+      <p><strong>The label size.</strong> 25mm tall; the width follows from the barcode at a quarter of a millimetre a module, which comes to about 49.8mm for this tool's own numbers. A quarter of a millimetre is about the narrowest Code 128 that a desktop label printer and an ordinary scanner handle reliably. Print bigger if your stock allows it.</p>
+      <p><strong>Every scan names who did it, by default.</strong> A custody log that does not say who handled the sample answers half the question. You can turn it off, and the tool says so plainly when you do.</p>
+      <p><strong>Roughly one accession number in thirty-seven carries <code>*</code> as its check character.</strong> That is the supplementary symbol of the modulo-37 scheme. It is a printable character Code Set B carries like any other, and the tool reads it back.</p>
+    </details>
+
+    <div class="note">
+      <p><strong>There is no edit and no delete for a patient or a tube, anywhere.</strong> If a name goes in wrongly, those tubes are rejected and the sample is recollected — which is what a laboratory has to do anyway, because you cannot peel a label off a tube and have the custody trail still mean anything. A tool that let you retype the name would turn the record into a story.</p>
+      <p><strong>Tamper evidence is not tamper proofing.</strong> The hash chain detects an edit to one awkward line. Anybody who can write the data file can rewrite the whole chain and produce a consistent one; what stops that is writing down the head hash at the end of a day, because any later change to any earlier entry gives a different head. Truncating the end of the log leaves a chain that still verifies, and the head hash is the only thing that catches it.</p>
+      <p><strong>It is not a medical device, not a diagnosis, and not accreditation.</strong> It is a record-keeping tool, and it knows only what you typed in: a tube that was never registered cannot appear, and a name typed wrongly stays wrong. Having a good pre-analytical record is necessary for accreditation and nowhere near sufficient. Confirm what is required of you with the current issue of NABL 112 and ISO 15189, and with your own assessor.</p>
+    </div>
+
+  </div>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>

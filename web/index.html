@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'; connect-src 'self'">
+<meta name="robots" content="noindex, nofollow">
+<title>Lab Sample Barcode Chain-of-Custody · Open MSME</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script src="assets/theme-init.js"></script>
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <span class="brand"><span class="dot"></span> Sample Custody <span class="tag">Open MSME</span></span>
+    <span class="sp"></span>
+    <span class="tag" id="data-file" title="Where your register is stored"></span>
+    <button class="themer" type="button" data-themer>Theme</button>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="hero">
+    <p class="eyebrow">Diagnostic laboratories · India and the Philippines</p>
+    <h1>Lab sample barcode chain-of-custody</h1>
+    <p class="lede">Register the patient, print a barcode label for every tube, and scan at each station. Where a sample has been is replayed from the scans, never stored — and when the tool cannot be certain which patient a tube belongs to, it refuses and says why.</p>
+    <div class="who">
+      <span class="pill">Small diagnostic laboratories and collection centres</span>
+      <span class="pill reg">Pre-analytical record · NABL 112 · ISO 15189</span>
+      <span class="pill">Runs on your machine, nothing leaves it</span>
+    </div>
+  </section>
+
+  <div class="benchline">
+    <div class="field">
+      <label for="station">Station <span class="hint">where you are standing</span></label>
+      <select id="station"></select>
+    </div>
+    <div class="field">
+      <label for="operator">Who is scanning <span class="hint">goes on every entry</span></label>
+      <div class="inp"><input type="text" id="operator" autocomplete="off" placeholder="your name or initials"></div>
+    </div>
+  </div>
+
+  <nav class="tabs seg" aria-label="Sections">
+    <button type="button" data-tab="scan" aria-pressed="true">Scan a tube</button>
+    <button type="button" data-tab="intake" aria-pressed="false">Register &amp; print labels</button>
+    <button type="button" data-tab="worklist" aria-pressed="false">Worklist</button>
+    <button type="button" data-tab="log" aria-pressed="false">Custody log</button>
+    <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  </nav>
+
+  <p class="flash" id="flash" role="status" aria-live="polite" hidden></p>
+
+  <!-- ───────── scan ───────── -->
+  <section class="card panel" id="panel-scan">
+    <h2>Scan a tube at this station</h2>
+    <div class="scanbox">
+      <label for="scanned">Barcode <span class="hint">scan it, or type the number off the tube and press Enter</span></label>
+      <div class="inp"><input type="text" id="scanned" autocomplete="off" spellcheck="false" placeholder="SVL-26-000137-5"></div>
+      <div class="btnrow">
+        <button class="btn primary" type="button" id="do-scan">Record the scan</button>
+        <button class="btn ghost" type="button" id="do-identify">Look it up without recording</button>
+      </div>
+    </div>
+
+    <div id="reject-fields" hidden>
+      <div class="row2">
+        <div class="field">
+          <label for="reject-reason">Why is it being rejected <span class="hint">required</span></label>
+          <select id="reject-reason"></select>
+        </div>
+        <div class="field">
+          <label for="reject-note">Note <span class="hint">optional, goes on the entry</span></label>
+          <div class="inp"><input type="text" id="reject-note" autocomplete="off"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="verdict" aria-live="polite"></div>
+    <div id="scan-state"></div>
+
+    <p class="note">A refused scan is still written to the custody log. That is deliberate: somebody had a sample in their hand and it did not get where it was going, and three weeks later that entry is the only thing that explains why the sample was recollected.</p>
+  </section>
+
+  <!-- ───────── intake ───────── -->
+  <section class="card panel" id="panel-intake" hidden>
+    <h2>Register a patient and label their tubes</h2>
+    <p class="hint">One act at the counter: the patient and every tube drawn from them go in together, so a patient with no tube and a tube with no patient cannot exist in between. There is no edit and no delete — if a name goes in wrongly, reject those tubes and recollect.</p>
+    <div class="row3">
+      <div class="field">
+        <label for="p-name">Patient name <span class="hint">required</span></label>
+        <div class="inp"><input type="text" id="p-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-age">Age in years</label>
+        <div class="inp"><input type="number" id="p-age" min="0" max="130" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="p-sex">Sex <span class="hint">as the request form says</span></label>
+        <div class="inp"><input type="text" id="p-sex" autocomplete="off" placeholder="F / M / other"></div>
+      </div>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label for="p-phone">Phone <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="p-phone" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-referrer">Referred by <span class="hint">optional</span></label>
+        <div class="inp"><input type="text" id="p-referrer" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="p-collected">Collected at <span class="hint">leave blank for now</span></label>
+        <div class="inp"><input type="datetime-local" id="p-collected"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label for="p-tests">Tests requested <span class="hint">comma separated, printed on every label from this draw</span></label>
+      <div class="inp"><input type="text" id="p-tests" autocomplete="off" placeholder="CBC, FBS, HbA1c"></div>
+    </div>
+
+    <h3 class="sub">Tubes drawn</h3>
+    <div class="tubepick" id="tube-pick"></div>
+
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="do-intake">Register and make the labels</button>
+      <button class="btn ghost" type="button" id="do-print" hidden>Print these labels</button>
+    </div>
+
+    <div id="intake-result"></div>
+  </section>
+
+  <!-- ───────── worklist ───────── -->
+  <section class="card panel" id="panel-worklist" hidden>
+    <h2>Worklist, worst first</h2>
+    <div class="counts" id="board-counts"></div>
+    <div class="tablewrap">
+      <table class="breakdown board" id="board-table">
+        <thead>
+          <tr>
+            <th>Status</th><th>Accession</th><th>Patient</th><th>Tube</th>
+            <th>Route</th><th>Waiting for</th><th class="num">Hours</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="empty" id="board-empty" hidden>No tubes registered yet. Start under <strong>Register &amp; print labels</strong>.</p>
+    <p class="note">A row marked <em>patient record missing</em> sorts to the top and stays there. Nothing from that tube can be reported until it is resolved, and this tool will not guess whose it is.</p>
+  </section>
+
+  <!-- ───────── custody log ───────── -->
+  <section class="card panel" id="panel-log" hidden>
+    <h2>Custody log</h2>
+    <div class="chain" id="chain-status"></div>
+    <div class="row2">
+      <div class="field">
+        <label for="log-accession">One tube <span class="hint">leave blank for the whole log, newest first</span></label>
+        <div class="inp"><input type="text" id="log-accession" autocomplete="off" spellcheck="false" placeholder="SVL-26-000137-5"></div>
+      </div>
+      <div class="field">
+        <label for="log-limit">How many entries</label>
+        <div class="inp"><input type="number" id="log-limit" min="1" max="5000" step="1" value="100"></div>
+      </div>
+    </div>
+    <div class="btnrow">
+      <button class="btn primary" type="button" id="do-log">Show the log</button>
+      <a class="btn ghost" href="/api/log.csv" download>Export the custody log (no names)</a>
+      <a class="btn ghost" href="/api/tubes.csv" download>Export the tube register (with names)</a>
+    </div>
+    <ul class="timeline" id="log-list"></ul>
+    <p class="empty" id="log-empty" hidden>Nothing recorded yet.</p>
+    <p class="note">The custody log export carries no patient name — an accession number, a station, a time, an operator and an outcome. The tube register export is the one with names in it, and it stays inside.</p>
+  </section>
+
+  <!-- ───────── settings ───────── -->
+  <section class="card panel" id="panel-settings" hidden>
+    <h2>Settings</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="s-name">Laboratory name <span class="hint">printed on every label</span></label>
+        <div class="inp"><input type="text" id="s-name" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="s-prefix">Laboratory code <span class="hint">one to five letters, starts every accession number</span></label>
+        <div class="inp"><input type="text" id="s-prefix" autocomplete="off" maxlength="5"></div>
+      </div>
+    </div>
+    <div class="row2">
+      <div class="field">
+        <label for="s-delay">Limit between collection and receipt, in hours <span class="hint">0 = not set · check current rules</span></label>
+        <div class="inp"><input type="number" id="s-delay" min="0" max="720" step="1"></div>
+      </div>
+      <div class="field">
+        <label for="s-operator">Every scan must name who did it</label>
+        <select id="s-operator">
+          <option value="yes">Yes — a custody log should say who handled the sample</option>
+          <option value="no">No — allow unnamed scans</option>
+        </select>
+      </div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="do-settings">Save the settings</button></div>
+    <p class="note">There is no universal limit between collection and receipt. It depends on the analyte, the tube and the transport, and the only one that applies to you is the one your own laboratory has documented. Set it here or leave it at nought and the tool says nothing about delay.</p>
+
+    <h3 class="sub">Tube types and their routes</h3>
+    <p class="hint">A route is per tube type because it really is: an EDTA tube for a full blood count is never spun, so the centrifuge is not on its route and a scan there is an error worth catching. Changing a route here changes what happens next and never what already happened — every tube carries the route it was registered with.</p>
+    <div class="typelist" id="type-list"></div>
+
+    <h3 class="sub">Add or change a tube type</h3>
+    <div class="row3">
+      <div class="field">
+        <label for="t-code">Code</label>
+        <div class="inp"><input type="text" id="t-code" autocomplete="off" placeholder="serum"></div>
+      </div>
+      <div class="field">
+        <label for="t-label">Name</label>
+        <div class="inp"><input type="text" id="t-label" autocomplete="off" placeholder="Serum, clot activator with gel"></div>
+      </div>
+      <div class="field">
+        <label for="t-cap">Cap colour <span class="hint">a note, never reasoned from</span></label>
+        <div class="inp"><input type="text" id="t-cap" autocomplete="off" placeholder="gold or red (varies by maker)"></div>
+      </div>
+    </div>
+    <div class="field">
+      <label>Route <span class="hint">receipt always comes first</span></label>
+      <div class="tubepick" id="route-pick"></div>
+    </div>
+    <div class="field">
+      <label for="t-note">Note</label>
+      <div class="inp"><input type="text" id="t-note" autocomplete="off"></div>
+    </div>
+    <div class="btnrow"><button class="btn primary" type="button" id="do-type">Save the tube type</button></div>
+
+    <h3 class="sub">Rejection reasons</h3>
+    <p class="hint">This laboratory's own list, shipped with the reasons small laboratories write on their rejection registers. It comes from no standard and none is claimed for it.</p>
+    <div id="reason-list"></div>
+
+    <h3 class="sub">Where your data is</h3>
+    <p class="hint" id="data-file-full"></p>
+    <p class="note">This file holds patient names and the tubes drawn from them. It is written so that only the account that runs this tool can read it — but anyone who can log in to this machine as that account, anyone with administrator or root access, and anyone holding a backup of the disk can read it too. While the tool is running there is no password on the address it serves, so any user logged in to this machine can open it. Read the README before putting this on a shared computer.</p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME · free tools for small businesses · MIT licensed</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
